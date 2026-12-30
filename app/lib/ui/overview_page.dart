@@ -21,6 +21,9 @@ import 'format.dart';
 import 'port_dialog.dart';
 import 'widgets.dart';
 
+// نام برند نمایشی در هدر صفحه اصلی
+const String _brandName = 'amir vpn';
+
 /// The home page: the switch, the state, where the traffic goes, and the
 /// data used; the phone's (_PhoneHome) and the computer's (_DesktopHome)
 /// share the look, not the logic. Developer mode adds the details.
@@ -1201,28 +1204,14 @@ class _PhoneHome extends StatelessWidget {
     final theme = Theme.of(context);
     final look = PhaseLook.of(l, status);
     final running = status.state.phase == Phase.running;
-    // Connecting, or connected but still waiting on a passing test: the
-    // same orange state the label shows, so the ring moves with it.
     final connecting =
         status.connectPending ||
         status.state.phase == Phase.starting ||
         (status.proxyOn && running && !status.confirmedBy(core.lastTest));
     final canSwitch = status.systemProxySupported;
     final width = box.maxWidth;
-    // Not enough height for the switch at its full size: it shrinks and
-    // the spacing tightens, so the location and the quota still show
-    // without scrolling. A window pinned to the side of a screen is as
-    // short as a TV is (960 x 540), and narrower.
     final short = box.maxHeight < 700;
-    // The two cards fit beside each other only when the width is there;
-    // narrower, each would be too narrow for its own name and would break
-    // the words. They stay one above the other then, which the smaller
-    // switch has made room for.
     final sideBySide = short && width >= 600;
-    // On a tablet the content keeps about a phone's width in the middle (the
-    // colors still reach the edges), and the problem boxes their own limit.
-    // Both as padding, since IntrinsicHeight measures through padding but
-    // not through a width limit.
     final side = math.max(20.0, (width - (sideBySide ? 720 : 560)) / 2);
     final boxSide = math.max(0.0, (width - 2 * side - _problemBoxWidth) / 2);
     Widget problem(Widget box) => Padding(
@@ -1231,9 +1220,6 @@ class _PhoneHome extends StatelessWidget {
     );
     final on = status.proxyOn;
     final proxy = status.proxy;
-    // The phone's VPN is "Connecting", in orange, until a test confirms it
-    // works (the controller tests again meanwhile): with no internet it
-    // does not claim to be connected.
     final confirming =
         status.connectPending ||
         (on && running && !canSwitch && !status.confirmedBy(core.lastTest));
@@ -1243,19 +1229,13 @@ class _PhoneHome extends StatelessWidget {
         !status.connectPending &&
         confirming &&
         ((proxy?.wakeError.isNotEmpty ?? false) || test?.ok == false);
-    // The real reason; a long press or hover shows the core's own text.
     final failure = failing ? failureText(l, proxy, test) : null;
-    // The last connect was given up: why, until the next one.
     final gaveUp = !on && status.connectFailure.isNotEmpty;
-    // WARP still looking is a wait; a connect through it that was given
-    // up is said as such.
     final warpWait = !noNetwork && failure?.code == Failure.warp;
     final warpBusy = on && !noNetwork && status.warpSearching;
-    // A failure WARP's settings may help with.
     final aboutWarp =
         warpWait ||
         (failure == null && status.connectFailure == Failure.warp);
-    // A failure of the accounts': their page says what to do.
     final aboutAccounts = _accountFailures.contains(
       failure?.code ?? status.connectFailure,
     );
@@ -1277,7 +1257,6 @@ class _PhoneHome extends StatelessWidget {
             _ => p.busy,
           };
     final label = confirming ? l.stateConnecting : look.label;
-    // A TV's remote presses OK; a phone is tapped.
     final tv = Platform.isAndroid && AndroidCore.isTv;
     final press = on
         ? (tv ? l.tapToDisconnectTv : l.tapToDisconnectPhone)
@@ -1287,7 +1266,6 @@ class _PhoneHome extends StatelessWidget {
     final top = MediaQuery.paddingOf(context).top;
     return Stack(
       children: [
-        // Soft lights in the state's color and two others.
         Positioned(
           top: -120,
           left: -100,
@@ -1313,7 +1291,8 @@ class _PhoneHome extends StatelessWidget {
                   const AppLogo(size: 28),
                   const SizedBox(width: 8),
                   Text(
-                    l.appTitle,
+                    // جایگزینی عنوان بومی‌شده با نام برند درخواستی
+                    _brandName,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: p.text,
@@ -1327,15 +1306,12 @@ class _PhoneHome extends StatelessWidget {
                 child: _PowerOrb(
                   palette: p,
                   scale: short ? 0.68 : 1,
-                  // A TV starts on the switch, its ring showing.
                   autofocus: Platform.isAndroid && AndroidCore.isTv,
                   on: on,
                   accent: accent,
                   busy: core.switchingProxy,
                   connecting: connecting,
                   tooltip: press,
-                  // No account yet: the accounts page, which explains
-                  // them and links to Mozilla's sign-up.
                   onPressed: () => status.totalAccounts == 0
                       ? _openAccounts(context, core, settings, onOpenAccounts)
                       : runShowingErrors(context, () => _toggle(on)),
@@ -1377,8 +1353,6 @@ class _PhoneHome extends StatelessWidget {
                   ],
                 )
               else if (warpBusy)
-                // WARP coming up, or looking for a new tunnel: a wait, said
-                // before any test fails.
                 problem(
                   _ProblemBox(
                     text: l.failWarp,
@@ -1389,7 +1363,6 @@ class _PhoneHome extends StatelessWidget {
                   ),
                 )
               else if (failing || noNetwork || gaveUp)
-                // Not connecting stands out from the ordinary hints.
                 problem(
                   _ProblemBox(
                     text: noNetwork
@@ -1399,7 +1372,6 @@ class _PhoneHome extends StatelessWidget {
                         : status.connectFailure == Failure.warp
                         ? l.failWarpGaveUp
                         : failureCodeText(l, status.connectFailure),
-                    // WARP still looking for a way through is a wait, not an error.
                     color: warpWait ? warpOrange : p.error,
                     icon: warpWait
                         ? Icons.hourglass_top_rounded
@@ -1415,8 +1387,6 @@ class _PhoneHome extends StatelessWidget {
                   ),
                 )
               else
-                // A start failure's hint is general; the core's reason is
-                // on a long press.
                 Tooltip(
                   message:
                       !status.connectPending &&
@@ -1429,7 +1399,6 @@ class _PhoneHome extends StatelessWidget {
                     style: theme.textTheme.bodyMedium?.copyWith(color: p.muted),
                   ),
                 ),
-              // Where to find the proxy, on a line of its own under the delay.
               if (connected && proxyOnly && proxy != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
@@ -1520,8 +1489,6 @@ class _PhoneHome extends StatelessWidget {
                   builder: (context, _) {
                     final mode = AndroidCore.mode.value;
                     final routing = AndroidCore.appRoutingMode.value;
-                    // All but the bypassed apps use the VPN: All apps,
-                    // with them named under it.
                     final selected = mode == 'proxy'
                         ? 'proxy'
                         : routing == 'bypass'
@@ -1553,9 +1520,6 @@ class _PhoneHome extends StatelessWidget {
                                           () => AndroidCore.setMode('vpn'),
                                         );
                                       }
-                                      // Only the checked apps use the VPN;
-                                      // with none checked yet, the list
-                                      // opens to check them.
                                       var count = -1;
                                       if (!context.mounted) return;
                                       await runShowingErrors(
@@ -1680,9 +1644,6 @@ class _PhoneHome extends StatelessWidget {
                                       color: accent,
                                     ),
                                     const SizedBox(width: 6),
-                                    // What the list does, in words: so
-                                    // many apps through the VPN, or so
-                                    // many around it; a pen to change it.
                                     Text(
                                       routing == 'bypass'
                                           ? l.bypassAppsCount(
@@ -1874,9 +1835,6 @@ class _Glow extends StatelessWidget {
   );
 }
 
-/// A frosted card on the home background.
-/// The height of the home cards' content: the data card's ring; smaller
-/// on the computer, whose controls above the cards are small.
 double _homeCardContent(bool compact) => compact ? 46 : 62;
 
 class _HomeCard extends StatelessWidget {
@@ -1936,8 +1894,6 @@ class _HomeDelay extends StatelessWidget {
 
   final CoreController core;
   final _HomePalette palette;
-
-  /// Opens WARP's settings from the line that says WARP helped.
   final VoidCallback? onOpenWarp;
 
   @override
@@ -1945,9 +1901,6 @@ class _HomeDelay extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final test = core.lastTest;
-    // The core settles a figure taken during the apps' rush before it
-    // reports one (proxy.settledResponseMS), so what arrives here is
-    // already the figure that holds and is shown as it is.
     final (text, color) = switch (test) {
       null => (l.testConnection, palette.muted),
       final t when !t.ok => (l.testFailed, palette.error),
@@ -1993,8 +1946,6 @@ class _HomeDelay extends StatelessWidget {
       ),
     );
     final status = core.status;
-    // Mozilla through WARP: said under the delay, in WARP's orange. Through
-    // WARP alone the location card says it already.
     final viaWarp = status != null && status.warpActive && !status.warpOnly;
     if (!viaWarp) return pill;
     return Column(
@@ -2028,10 +1979,6 @@ class _HomeDelay extends StatelessWidget {
   }
 }
 
-/// The switch: an orb in the state's color with a glow and a thin ring,
-/// over wavy contour lines. It stays still: an endless animation redraws the
-/// window every frame, and kept a CPU core busy even with the window hidden
-/// in the tray.
 class _PowerOrb extends StatelessWidget {
   const _PowerOrb({
     required this.palette,
@@ -2046,16 +1993,11 @@ class _PowerOrb extends StatelessWidget {
   });
 
   final _HomePalette palette;
-
-  /// The size against a phone's: smaller on a low screen (a TV).
   final double scale;
   final bool autofocus;
   final bool on;
   final Color accent;
   final bool busy;
-
-  /// The core is connecting, which can take a while. The ring moves so the
-  /// wait reads as expected progress rather than a stuck button.
   final bool connecting;
   final String tooltip;
   final VoidCallback onPressed;
@@ -2075,11 +2017,6 @@ class _PowerOrb extends StatelessWidget {
           alignment: Alignment.center,
           clipBehavior: Clip.none,
           children: [
-            // Contour lines reaching past the button's area. They stand
-            // still, also while connecting: turned, the layer cannot be
-            // reused, and its seven long paths were drawn again on every
-            // frame, which kept a laptop's GPU busy for as long as a
-            // connection took. The arc alone shows the wait.
             Positioned(
               left: -reach,
               top: -reach,
@@ -2120,9 +2057,6 @@ class _PowerOrb extends StatelessWidget {
                 ),
               ),
             ),
-            // Connecting can take a while when Mozilla is slow to answer,
-            // so the ring keeps moving to show the wait is expected and
-            // something is still happening.
             if (busy || connecting) _ConnectingRing(size: ring, color: accent),
             AnimatedContainer(
               duration: const Duration(milliseconds: 400),
@@ -2176,16 +2110,6 @@ class _PowerOrb extends StatelessWidget {
   }
 }
 
-/// The moving ring shown while the core connects: an arc travelling around
-/// the switch with the outline breathing behind it, so a wait of half a
-/// minute reads as work in progress instead of a button that did nothing.
-///
-/// Kept deliberately cheap. It is the only thing that animates: a widget of
-/// its own, so the switch's gradients and shadows are built once and not
-/// touched again; a [RepaintBoundary], so its frames repaint nothing else;
-/// and strokes only, since a blur or a shadow is what makes an animation
-/// expensive. The ticker exists only while this widget does, so a connected
-/// or idle app animates nothing at all.
 class _ConnectingRing extends StatefulWidget {
   const _ConnectingRing({required this.size, required this.color});
 
@@ -2211,8 +2135,6 @@ class _ConnectingRingState extends State<_ConnectingRing>
 
   @override
   Widget build(BuildContext context) {
-    // With the system's animations off, the ring is drawn once and stands
-    // still: the state is still visible, nothing keeps waking the screen.
     final still = MediaQuery.of(context).disableAnimations;
     if (still && _turn.isAnimating) {
       _turn.stop();
@@ -2231,14 +2153,11 @@ class _ConnectingRingState extends State<_ConnectingRing>
 }
 
 class _ConnectingArc extends CustomPainter {
-  // The controller drives the repaints, so build is not run per frame.
   _ConnectingArc(this.turn, this.color, {this.still = false})
     : super(repaint: turn);
 
   final Animation<double> turn;
   final Color color;
-
-  /// Animations are off: one frame, at a resting position.
   final bool still;
 
   @override
@@ -2248,13 +2167,6 @@ class _ConnectingArc extends CustomPainter {
     final radius = size.width / 2;
     final circle = Rect.fromCircle(center: center, radius: radius);
 
-    // Only this arc is drawn. A ring here would sit on the switch's own
-    // outline and add its colour to it, which made the whole circle read as
-    // a solid orange band.
-    //
-    // The head goes round at a steady rate while the tail falls back and
-    // catches up, so the arc stretches and gathers instead of speeding up
-    // and slowing down, which looked like a stutter.
     const short = math.pi / 7;
     const long = math.pi * 0.85;
     final head = 2 * math.pi * t - math.pi / 2;
@@ -2262,9 +2174,6 @@ class _ConnectingArc extends CustomPainter {
     final sweep = still ? math.pi / 3 : short + (long - short) * grow;
     final start = head - sweep;
 
-    // Fades along its length rather than ending flat: the head is the
-    // brightest point and the eye follows it. It also puts less colour on
-    // screen than an arc of one strength.
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.5
@@ -2277,7 +2186,6 @@ class _ConnectingArc extends CustomPainter {
       ).createShader(circle);
     canvas.drawArc(circle, start, sweep, false, paint);
 
-    // A dot at the head, which gives the motion something to lead with.
     canvas.drawCircle(
       center + Offset(math.cos(head), math.sin(head)) * radius,
       2.4,
@@ -2290,15 +2198,9 @@ class _ConnectingArc extends CustomPainter {
       old.color != color || old.still != still;
 }
 
-/// How many times the contour lines have been painted. Drawing them costs
-/// some 3,400 trigonometric calls, so they are painted once, in a layer of
-/// their own, and the arc's frames must not paint them again: the test
-/// watching this catches a missing [RepaintBoundary].
 @visibleForTesting
 int debugContourPaints = 0;
 
-/// Wavy closed lines around the center, like the contours of a map, fading
-/// outwards.
 class _Contours extends CustomPainter {
   _Contours({required this.color, required this.alpha});
 
@@ -2338,8 +2240,6 @@ class _Contours extends CustomPainter {
   bool shouldRepaint(_Contours old) => old.color != color || old.alpha != alpha;
 }
 
-/// The data used of the active account: a ring that fills as it is used,
-/// in the quota's color, and the amount in large type.
 class _HomeData extends StatelessWidget {
   const _HomeData({
     required this.status,
@@ -2363,9 +2263,6 @@ class _HomeData extends StatelessWidget {
     final usage = a?.usage;
     Widget body;
     if (a != null && usage != null && usage.unlimited) {
-      // The same shape as a quota that has a limit, so the card keeps its
-      // height and its weight on the page: the ring is simply full, with the
-      // sign for "no limit" in the middle instead of a percentage.
       body = Row(
         children: [
           SizedBox.square(
@@ -2531,8 +2428,6 @@ class _QuotaRing extends CustomPainter {
       old.value != value || old.color != color || old.track != track;
 }
 
-/// The proxy's address on the local network, for other devices; a tap
-/// copies it.
 class _LanChip extends StatefulWidget {
   const _LanChip({required this.port});
 
@@ -2576,12 +2471,8 @@ class _LanChipState extends State<_LanChip> {
   }
 }
 
-/// Refusals dismissed in this session, by [Notice.key]; a newer refusal of
-/// the same kind shows again.
 final _dismissedNotices = <String>{};
 
-/// Notes on requests the proxy refused in the last minutes: a port
-/// Mozilla's proxy does not connect to, or UDP.
 class _Notices extends StatefulWidget {
   const _Notices({required this.notices});
 
@@ -2670,13 +2561,6 @@ class _NoticesState extends State<_Notices> {
   }
 }
 
-/// A newer version on GitHub. The desktop apps (Windows, Linux, macOS)
-/// install it themselves: Update downloads it (its progress shows here),
-/// then the app closes and opens again as the new version; on Android it
-/// downloads here and Update opens Android's installer (or, with Update in
-/// the app off, Download opens the browser; Updates).
-/// After an update, what it did. Closed, a version's notice stays away
-/// until a later version.
 class _UpdateNotice extends StatelessWidget {
   const _UpdateNotice({
     required this.core,
@@ -2703,8 +2587,6 @@ class _UpdateNotice extends StatelessWidget {
       if (last != null &&
           !Updates.resultSeen.value &&
           release?.mandatory != true) {
-        // The system refused to change the app: another try fails the
-        // same way, so the notice says what to allow, with a download.
         final denied = !last.ok && last.denied;
         return _UpdateBanner(
           palette: palette,
@@ -2757,8 +2639,6 @@ class _UpdateNotice extends StatelessWidget {
         );
       }
       final mine = update.version == release.version;
-      // A download automatic updates started is not shown, nor why it
-      // failed: the notice says when it is ready (Updates.userAsked).
       final asked = Updates.userAsked(release.version);
       if (mine && (update.installing || update.downloading && asked)) {
         return _UpdateBanner(
@@ -2809,9 +2689,6 @@ class _UpdateNotice extends StatelessWidget {
   );
 }
 
-/// The update notice's look: a rounded bar in the connected color (amber
-/// for a problem, with the core's reason on hover), a button, a close
-/// button, and a progress bar under the text while busy.
 class _UpdateBanner extends StatelessWidget {
   const _UpdateBanner({
     required this.palette,
@@ -2831,9 +2708,6 @@ class _UpdateBanner extends StatelessWidget {
   final String tooltip;
   final bool problem;
   final ({String label, IconData icon, VoidCallback onPressed})? action;
-
-  /// A bar under the text: the download's [progress], or under way
-  /// (null).
   final bool busy;
   final double? progress;
   final VoidCallback? onClose;
@@ -2862,10 +2736,6 @@ class _UpdateBanner extends StatelessWidget {
           ),
           child: Row(
             children: [
-              // The notice with its button is one place to choose: a
-              // remote's down arrow from the switch reaches it (the button
-              // alone stands aside, out of the arrow's line), and OK runs
-              // the button's action; right goes on to close.
               Expanded(
                 child: InkWell(
                   onTap: action?.onPressed,
@@ -2910,16 +2780,12 @@ class _UpdateBanner extends StatelessWidget {
                       ),
                       if (action != null) ...[
                         const SizedBox(width: 8),
-                        // Solid, in the banner's color: the one thing to
-                        // press (focus goes to the whole notice).
                         ExcludeFocus(
                           child: FilledButton.icon(
                             style: FilledButton.styleFrom(
                               backgroundColor: color,
                               foregroundColor: Colors.white,
                               visualDensity: VisualDensity.compact,
-                              // From the theme, for its font (Vazirmatn in
-                              // Persian): a bare style would replace it.
                               textStyle: theme.textTheme.labelLarge?.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
@@ -2949,11 +2815,6 @@ class _UpdateBanner extends StatelessWidget {
   }
 }
 
-/// TUN mode refused a program's UDP that looks like a call or a game (on a port
-/// Mozilla does not carry): the program by name. Sending its UDP directly is
-/// chosen in the TUN settings, on purpose: a button here could be pressed without
-/// knowing what it gives away. Once seen, the card goes after a minute, and stays
-/// away while the same program is the one refused and the TUN runs.
 class _UdpNotice extends StatefulWidget {
   const _UdpNotice({
     required this.status,
@@ -2972,9 +2833,6 @@ class _UdpNotice extends StatefulWidget {
 class _UdpNoticeState extends State<_UdpNotice> {
   static const _showFor = Duration(seconds: 60);
 
-  /// The program the card is out for, and whether its minute is over; the
-  /// minute starts when the card can first be seen (the window is shown, the
-  /// app in front), also when the home page is built again meanwhile.
   static String? _shownFor;
   static bool _over = false;
   static Timer? _minute;
@@ -2986,7 +2844,6 @@ class _UdpNoticeState extends State<_UdpNotice> {
   void initState() {
     super.initState();
     _changed.addListener(_rebuild);
-    // Shown from the tray, or the app brought to the front: seen now.
     _lifecycle = AppLifecycleListener(onStateChange: (_) => _rebuild());
   }
 
@@ -3001,7 +2858,6 @@ class _UdpNoticeState extends State<_UdpNotice> {
     if (mounted) setState(() {});
   }
 
-  /// Whether the user can see the home page now.
   static bool get _seen {
     final state = WidgetsBinding.instance.lifecycleState;
     return (state == AppLifecycleState.resumed ||
@@ -3009,11 +2865,8 @@ class _UdpNoticeState extends State<_UdpNotice> {
         !Updates.windowHidden();
   }
 
-  /// Whether to show the card for [program] ("" for none) now.
   bool _visible(String program) {
     if (program.isEmpty) {
-      // The TUN stopped, or the program skips the VPN now: a later refusal
-      // shows again.
       _shownFor = null;
       _over = false;
       _minute?.cancel();
@@ -3035,7 +2888,6 @@ class _UdpNoticeState extends State<_UdpNotice> {
     return !_over;
   }
 
-  /// A program by the name people know: without ".exe".
   static String _label(String program) => program.toLowerCase().endsWith('.exe')
       ? program.substring(0, program.length - 4)
       : program;
@@ -3082,7 +2934,6 @@ class _UdpNoticeState extends State<_UdpNotice> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                // The style starts from the theme, for its font.
                 TextButton.icon(
                   style: TextButton.styleFrom(
                     foregroundColor: p.muted,
@@ -3102,11 +2953,6 @@ class _UdpNoticeState extends State<_UdpNotice> {
   );
 }
 
-/// In TUN mode, when the upstream proxy runs on this computer and its
-/// program could not be left out of the TUN (TunState.upstreamLoop): its
-/// connections loop back into the VPN. Shown as long as that lasts; on
-/// macOS, where no program can skip the TUN, it says to use the system
-/// proxy instead.
 class _UpstreamLoopNotice extends StatelessWidget {
   const _UpstreamLoopNotice({required this.status, required this.palette});
 
@@ -3153,10 +2999,6 @@ class _UpstreamLoopNotice extends StatelessWidget {
   }
 }
 
-/// When the user connects and the active account is nearly used up with
-/// no other account to take over: adding an account gives another month's
-/// data. Shown once per connection, for a minute; closed, it stays away for
-/// a day.
 class _LowQuotaNotice extends StatefulWidget {
   const _LowQuotaNotice({
     required this.core,
@@ -3177,14 +3019,10 @@ class _LowQuotaNotice extends StatefulWidget {
 }
 
 class _LowQuotaNoticeState extends State<_LowQuotaNotice> {
-  /// Below this much left, the account is running out.
   static const _left = 5 << 30;
   static const _showFor = Duration(seconds: 60);
   static const _quiet = Duration(hours: 24);
 
-  /// The connection it was shown for (the proxy's start), and whether its
-  /// minute is over: once per connection, also when the home page is
-  /// built again meanwhile.
   static DateTime? _shownFor;
   static bool _started = false;
   static bool _over = false;
@@ -3213,7 +3051,6 @@ class _LowQuotaNoticeState extends State<_LowQuotaNotice> {
     if (!widget.connected || active == null || usage == null) return false;
     if (usage.unlimited || usage.limitBytes == 0) return false;
     if (usage.remainingBytes >= _left) return false;
-    // Another account that can take over: the app moves to it by itself.
     final others = widget.core.accounts?.accounts ?? const <Account>[];
     final spare = others.any(
       (a) =>
@@ -3228,8 +3065,6 @@ class _LowQuotaNoticeState extends State<_LowQuotaNotice> {
     return closed == null || DateTime.now().difference(closed) >= _quiet;
   }
 
-  /// Whether to show it now; the minute starts at the first look of a
-  /// connection.
   bool _visible() {
     if (!_due) return false;
     final connection = widget.status.proxy?.startedAt;
