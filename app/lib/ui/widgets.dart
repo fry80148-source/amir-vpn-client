@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -21,21 +23,223 @@ const firefoxAccountSignUpUrl = 'https://accounts.firefox.com/';
 const firefoxAccountSetPasswordUrl =
     'https://accounts.firefox.com/reset_password/';
 
-/// The program's logo, its tile (assets/logo.png, made by
-/// tool/app_icons.py), [size] logical pixels square.
+/// لوگوی شلوغ و سایبری amir vpn با CustomPaint (جایگزین assets/logo.png).
 class AppLogo extends StatelessWidget {
-  const AppLogo({super.key, required this.size});
+  const AppLogo({
+    super.key,
+    required this.size,
+    this.brandText = 'AMIR VPN',
+  });
 
   final double size;
+  final String brandText;
 
   @override
-  Widget build(BuildContext context) => Image.asset(
-    'assets/logo.png',
-    width: size,
-    height: size,
-    filterQuality: FilterQuality.medium,
-    excludeFromSemantics: true,
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: RepaintBoundary(
+      child: CustomPaint(
+        painter: _BusyAmirVpnLogoPainter(brandText: brandText),
+      ),
+    ),
   );
+}
+
+class _BusyAmirVpnLogoPainter extends CustomPainter {
+  const _BusyAmirVpnLogoPainter({required this.brandText});
+
+  final String brandText;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final rect = Offset.zero & size;
+    final center = Offset(w * 0.5, h * 0.44);
+
+    // پس‌زمینه تیره گردشده
+    final bgRRect = RRect.fromRectAndRadius(rect, Radius.circular(w * 0.22));
+    canvas.drawRRect(
+      bgRRect,
+      Paint()
+        ..shader = const RadialGradient(
+          center: Alignment(0, -0.15),
+          radius: 0.95,
+          colors: [
+            Color(0xFF1A2B6D),
+            Color(0xFF0D1433),
+            Color(0xFF060916),
+          ],
+        ).createShader(rect),
+    );
+
+    // هاله نئونی ملایم پشت سپر
+    canvas.drawCircle(
+      center,
+      w * 0.36,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFF2CE8FF).withValues(alpha: 0.24),
+            const Color(0xFF6A5CF0).withValues(alpha: 0.08),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromCircle(center: center, radius: w * 0.36)),
+    );
+
+    // حلقه‌های HUD و تیک‌های اطراف
+    final hudPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(0.8, w * 0.012)
+      ..color = const Color(0xFF4BE8FF).withValues(alpha: 0.45);
+
+    canvas.drawCircle(center, w * 0.31, hudPaint);
+    canvas.drawCircle(
+      center,
+      w * 0.35,
+      hudPaint..color = const Color(0xFF7AE8FF).withValues(alpha: 0.22),
+    );
+
+    final tickPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = math.max(0.7, w * 0.011)
+      ..color = const Color(0xFF8CF2FF).withValues(alpha: 0.65);
+
+    for (var i = 0; i < 48; i++) {
+      final angle = (i / 48) * math.pi * 2;
+      final rInner = w * (i % 4 == 0 ? 0.285 : 0.302);
+      final rOuter = w * 0.322;
+      canvas.drawLine(
+        center + Offset(math.cos(angle) * rInner, math.sin(angle) * rInner),
+        center + Offset(math.cos(angle) * rOuter, math.sin(angle) * rOuter),
+        tickPaint,
+      );
+    }
+
+    // خطوط مدار و نودهای جانبی
+    final circuitPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(0.8, w * 0.013)
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFF34D8FF).withValues(alpha: 0.55);
+
+    void drawBranch(List<Offset> pts, {bool dot = true}) {
+      final path = Path()..moveTo(pts.first.dx * w, pts.first.dy * h);
+      for (var i = 1; i < pts.length; i++) {
+        path.lineTo(pts[i].dx * w, pts[i].dy * h);
+      }
+      canvas.drawPath(path, circuitPaint);
+      if (dot) {
+        canvas.drawCircle(
+          Offset(pts.last.dx * w, pts.last.dy * h),
+          math.max(1.2, w * 0.018),
+          Paint()..color = const Color(0xFF9DF7FF),
+        );
+      }
+    }
+
+    drawBranch([
+      const Offset(0.08, 0.45),
+      const Offset(0.22, 0.45),
+      const Offset(0.28, 0.36),
+    ]);
+    drawBranch([
+      const Offset(0.92, 0.45),
+      const Offset(0.78, 0.45),
+      const Offset(0.72, 0.36),
+    ]);
+    drawBranch([
+      const Offset(0.50, 0.08),
+      const Offset(0.50, 0.18),
+      const Offset(0.41, 0.24),
+    ]);
+    drawBranch([
+      const Offset(0.20, 0.68),
+      const Offset(0.31, 0.62),
+    ]);
+    drawBranch([
+      const Offset(0.80, 0.68),
+      const Offset(0.69, 0.62),
+    ]);
+
+    // سپر مرکزی
+    final shield = Path()
+      ..moveTo(w * 0.50, h * 0.19)
+      ..lineTo(w * 0.72, h * 0.28)
+      ..lineTo(w * 0.69, h * 0.54)
+      ..quadraticBezierTo(w * 0.65, h * 0.69, w * 0.50, h * 0.78)
+      ..quadraticBezierTo(w * 0.35, h * 0.69, w * 0.31, h * 0.54)
+      ..lineTo(w * 0.28, h * 0.28)
+      ..close();
+
+    canvas.drawPath(
+      shield,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF19376D), Color(0xFF0A1430)],
+        ).createShader(rect),
+    );
+    canvas.drawPath(
+      shield,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(1.4, w * 0.028)
+        ..strokeJoin = StrokeJoin.round
+        ..color = const Color(0xFF9DF7FF),
+    );
+
+    // قوس‌های سیگنال و هسته داخل سپر
+    final wavePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = math.max(1.2, w * 0.024)
+      ..color = const Color(0xFF7CF2FF);
+
+    for (final r in [0.09, 0.15, 0.21]) {
+      canvas.drawArc(
+        Rect.fromCircle(center: Offset(w * 0.5, h * 0.48), radius: w * r),
+        -math.pi * 0.82,
+        math.pi * 0.64,
+        false,
+        wavePaint,
+      );
+    }
+
+    canvas.drawCircle(
+      Offset(w * 0.5, h * 0.51),
+      math.max(1.8, w * 0.032),
+      Paint()..color = Colors.white,
+    );
+
+    // نوشته AMIR VPN (در سایزهای بزرگ‌تر خوانا می‌شود)
+    if (w >= 72) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: brandText,
+          style: TextStyle(
+            color: const Color(0xFFD9FBFF),
+            fontSize: w * 0.115,
+            fontWeight: FontWeight.w800,
+            letterSpacing: w * 0.012,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout(maxWidth: w * 0.88);
+
+      painter.paint(
+        canvas,
+        Offset((w - painter.width) / 2, h * 0.79),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BusyAmirVpnLogoPainter oldDelegate) =>
+      oldDelegate.brandText != brandText;
 }
 
 /// Status colors that read in both themes.
@@ -74,18 +278,13 @@ class PhaseLook {
     }
     final message = stateText(l, s.state);
     return switch (s.state.phase) {
-      // Connected in either mode on the computer (Proxy or System proxy).
-      // Asleep (no traffic yet, or idle) still counts as connected: the
-      // proxy wakes on the first connection.
       Phase.running => PhaseLook(l.stateConnected, StatusColors.good, ''),
       Phase.starting => PhaseLook(l.stateConnecting, StatusColors.busy, ''),
-      // The core's own words name its web dashboard; the app has a page.
       Phase.waiting when s.totalAccounts == 0 => PhaseLook(
         l.stateWaiting,
         StatusColors.busy,
         l.waitingForAccount,
       ),
-      // No enabled account, but some exist: they are all turned off.
       Phase.waiting when s.state.code == StateCode.noAccounts => PhaseLook(
         l.stateWaiting,
         StatusColors.busy,
@@ -98,7 +297,6 @@ class PhaseLook {
         l.proxyPortInUse('${portOf(s.state.address) ?? s.state.address}'),
       ),
       Phase.error => PhaseLook(l.stateError, StatusColors.bad, message),
-      // Turned off on the phone.
       Phase.off => PhaseLook(l.stateOff, StatusColors.idle, ''),
       _ => PhaseLook(l.stateUnknown, StatusColors.idle, message),
     };
@@ -241,7 +439,6 @@ String nameSortKey(String language, String name) {
       'ar' => _arabicOrder.indexWhere((letter) => letter.contains(ch)),
       _ => -1,
     };
-    // Letters in alphabet order from U+0E00, past every Latin letter.
     out.write(i >= 0 ? String.fromCharCode(0x0E00 + i) : _latinBase[ch] ?? ch);
   }
   return out.toString();
@@ -262,7 +459,6 @@ const _latinBase = {
   'ắ': 'a', 'ằ': 'a', 'ẳ': 'a', 'ẵ': 'a', 'ặ': 'a', 'ç': 'c', 'đ': 'd', //
   'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e', 'ẹ': 'e', 'ẻ': 'e', 'ẽ': 'e', //
   'ế': 'e', 'ề': 'e', 'ể': 'e', 'ễ': 'e', 'ệ': 'e', 'ə': 'e', 'ğ': 'g', //
-  // The dot Dart's toLowerCase leaves after the i of Turkish İ.
   '̇': '',
   'ì': 'i', 'í': 'i', 'î': 'i', 'ï': 'i', 'ı': 'i', 'ỉ': 'i', //
   'ĩ': 'i', 'ị': 'i', 'ñ': 'n', 'ò': 'o', 'ó': 'o', 'ô': 'o', 'õ': 'o', //
@@ -314,7 +510,6 @@ String failureCodeText(AppLocalizations l, String code) {
     Failure.server => l.failServer,
     Failure.noAccount => l.failNoAccount,
     Failure.testSite => l.failTestSite,
-    // The core's own words only on a long press (detail).
     Failure.other => l.failOther,
     _ => l.connectRetrying,
   };
@@ -347,14 +542,9 @@ bool isLocationRefused(String code) => code == Failure.locationRefused;
 class HomePlace {
   const HomePlace(this.flag, this.name, this.caption, {this.auto = false});
 
-  /// A country code for the flag ('REC' for the recommended location).
   final String flag;
   final String name;
-
-  /// The line above the name: how the location is chosen, or what it is.
   final String caption;
-
-  /// Chosen by the app (recommended or fastest): the caption says so.
   final bool auto;
 }
 
@@ -368,8 +558,6 @@ HomePlace homeLocation(
 }) {
   final proxy = status.proxy;
   final exit = status.exit;
-  // Through WARP alone no location is chosen: where WARP leaves, once a
-  // test found it.
   if (status.warpOnly) {
     if (connected && exit != null && exit.countryCode.length == 2) {
       return HomePlace(
@@ -453,8 +641,6 @@ class CountryFlag extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: code == warpPlace
-          // WARP: Cloudflare's own cloud in white on its orange, a tile
-          // as full as a flag's.
           ? Container(
               width: width,
               height: height,
@@ -485,7 +671,6 @@ class CountryFlag extends StatelessWidget {
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => fallback,
             )
-          // Not carried: from the core, the code until it arrives.
           : FutureBuilder(
               future: RemoteFlags.load(code.toLowerCase()),
               builder: (context, snapshot) => switch (snapshot.data) {
@@ -705,9 +890,6 @@ class QuotaBar extends StatelessWidget {
 
   final double percent;
   final double threshold;
-
-  /// An account with no limit: the bar is full and in the accent colour, and
-  /// the threshold marker is left off, since there is nothing to run out of.
   final bool unlimited;
 
   @override
@@ -865,7 +1047,6 @@ class LabeledSwitch extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // A narrow phone, or a long name: the name gives way.
           Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
           const SizedBox(width: 4),
           Transform.scale(
@@ -940,7 +1121,6 @@ class NoAccountsPanel extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Panel(
-      // Across the whole panel, so its middle is the panel's.
       child: SizedBox(
         width: double.infinity,
         child: Column(
