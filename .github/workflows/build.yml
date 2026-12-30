@@ -163,11 +163,11 @@ jobs:
         run: |
           $v = '${{ needs.test.outputs.version }}'
           New-Item -ItemType Directory out | Out-Null
-          Move-Item "dist/Arman-VPN-$v-Windows-x64.zip" out/Arman-VPN-Windows-x64.zip
-          Move-Item "dist/Arman-VPN-$v-Windows-Setup-x64.exe" out/Arman-VPN-Windows-Setup-x64.exe
+          Move-Item "dist/Arman-VPN-$v-Windows-x64.zip" out/Amir-VPN-Windows-x64.zip
+          Move-Item "dist/Arman-VPN-$v-Windows-Setup-x64.exe" out/Amir-VPN-Windows-Setup-x64.exe
       - uses: actions/upload-artifact@v7
         with:
-          name: windows
+          name: Amir-VPN-Windows
           path: out/*
           if-no-files-found: error
 
@@ -276,16 +276,16 @@ jobs:
           mkdir -p ../out
           flutter build apk --release --split-per-abi --dart-define=APP_VERSION=$v
           for abi in arm64-v8a armeabi-v7a x86_64; do
-            cp "build/app/outputs/flutter-apk/app-$abi-release.apk" "../out/Arman-VPN-Android-$abi.apk"
+            cp "build/app/outputs/flutter-apk/app-$abi-release.apk" "../out/Amir-VPN-Android-$abi.apk"
           done
           flutter build apk --release --dart-define=APP_VERSION=$v
-          cp build/app/outputs/flutter-apk/app-release.apk ../out/Arman-VPN-Android-universal.apk
+          cp build/app/outputs/flutter-apk/app-release.apk ../out/Amir-VPN-Android-universal.apk
       - name: Remove the key
         if: always()
         run: rm -f app/android/release.jks app/android/key.properties
       - uses: actions/upload-artifact@v7
         with:
-          name: android
+          name: Amir-VPN-Android
           path: out/*
           if-no-files-found: error
 
@@ -314,7 +314,7 @@ jobs:
         run: bash scripts/build-linux-core.sh
       - uses: actions/upload-artifact@v7
         with:
-          name: linux
+          name: Amir-VPN-Linux-Core
           path: dist/arman-vpn-core-linux-*.tar.gz
           if-no-files-found: error
 
@@ -438,13 +438,13 @@ jobs:
           mkdir out
           v="${{ needs.test.outputs.version }}"
           image_arch="${{ matrix.arch == 'amd64' && 'x86_64' || 'aarch64' }}"
-          mv "dist/Arman-VPN-$v-Linux-${{ matrix.arch }}.tar.gz" "out/Arman-VPN-Linux-${{ matrix.arch }}.tar.gz"
-          mv "dist/Arman-VPN-$v-Linux-$image_arch.AppImage" "out/Arman-VPN-Linux-$image_arch.AppImage"
-          mv "dist/Arman-VPN-$v-Linux-${{ matrix.arch }}.deb" "out/Arman-VPN-Linux-${{ matrix.arch }}.deb"
-          mv "dist/Arman-VPN-$v-Linux-$image_arch.rpm" "out/Arman-VPN-Linux-$image_arch.rpm"
+          mv "dist/Arman-VPN-$v-Linux-${{ matrix.arch }}.tar.gz" "out/Amir-VPN-Linux-${{ matrix.arch }}.tar.gz"
+          mv "dist/Arman-VPN-$v-Linux-$image_arch.AppImage" "out/Amir-VPN-Linux-$image_arch.AppImage"
+          mv "dist/Arman-VPN-$v-Linux-${{ matrix.arch }}.deb" "out/Amir-VPN-Linux-${{ matrix.arch }}.deb"
+          mv "dist/Arman-VPN-$v-Linux-$image_arch.rpm" "out/Amir-VPN-Linux-$image_arch.rpm"
       - uses: actions/upload-artifact@v7
         with:
-          name: linux-desktop-${{ matrix.arch }}
+          name: Amir-VPN-Linux-${{ matrix.arch }}
           path: out/*
           if-no-files-found: error
 
@@ -545,11 +545,11 @@ jobs:
       - name: Release name
         run: |
           mkdir out
-          mv "dist/Arman-VPN-${{ needs.test.outputs.version }}-macOS.dmg" out/Arman-VPN-macOS.dmg
-          mv "dist/Arman-VPN-${{ needs.test.outputs.version }}-macOS.tar.gz" out/Arman-VPN-macOS.tar.gz
+          mv "dist/Arman-VPN-${{ needs.test.outputs.version }}-macOS.dmg" out/Amir-VPN-macOS.dmg
+          mv "dist/Arman-VPN-${{ needs.test.outputs.version }}-macOS.tar.gz" out/Amir-VPN-macOS.tar.gz
       - uses: actions/upload-artifact@v7
         with:
-          name: macos
+          name: Amir-VPN-macOS
           path: out/*
           if-no-files-found: error
 
@@ -593,9 +593,9 @@ jobs:
           v="${GITHUB_REF_NAME#v}"
           for f in *; do
             case "$f" in
-              Arman-VPN-*)
-                rest="${f#Arman-VPN-}"
-                cp "$f" "Arman-VPN-$v-$rest"
+              Amir-VPN-*)
+                rest="${f#Amir-VPN-}"
+                cp "$f" "Amir-VPN-$v-$rest"
                 cp "$f" "Firefox-VPN-$rest"
                 mv "$f" "Firefox-VPN-$v-$rest" ;;
               arman-vpn-core-*) mv "$f" "arman-vpn-core-$v-${f#arman-vpn-core-}" ;;
@@ -606,7 +606,7 @@ jobs:
         working-directory: release
         run: |
           sha256sum * > SHA256SUMS.txt
-          printf '# Arman VPN version: %s\n' "${GITHUB_REF_NAME#v}" >> SHA256SUMS.txt
+          printf '# Amir VPN version: %s\n' "${GITHUB_REF_NAME#v}" >> SHA256SUMS.txt
           cat SHA256SUMS.txt
       # The Windows app installs a new version only when the release key
       # signed this list (core/internal/update): SHA256SUMS.txt.sig.
@@ -628,7 +628,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ "${{ steps.bridge.outputs.bridge }}" = true ]; then
-            echo "This pre-release only brings the apps of version 1.0.14 and earlier up to date, under the file names they look for. To download Arman VPN, take the [latest release](https://github.com/$GITHUB_REPOSITORY/releases/latest)." > notes.md
+            echo "This pre-release only brings the apps of version 1.0.14 and earlier up to date, under the file names they look for. To download Amir VPN, take the [latest release](https://github.com/$GITHUB_REPOSITORY/releases/latest)." > notes.md
             pre=--prerelease
           else
             bash scripts/release-notes.sh > notes.md
@@ -636,5 +636,5 @@ jobs:
           fi
           gh release create "$GITHUB_REF_NAME" release/* $pre \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Arman VPN ${{ needs.test.outputs.version }}" \
+            --title "Amir VPN ${{ needs.test.outputs.version }}" \
             --notes-file notes.md
