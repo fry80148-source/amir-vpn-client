@@ -1,26 +1,26 @@
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'app_settings.dart';
 import 'core/android_core.dart';
 import 'core/core_api.dart';
 import 'core/core_controller.dart';
-import 'core/updates.dart';
 import 'core/core_process.dart';
 import 'core/ports.dart';
 import 'core/tun_service.dart';
+import 'core/updates.dart';
 import 'desktop/desktop_integration.dart';
 import 'ui/app.dart';
+// مسیر فایل LicenseGateScreen را با محل واقعی آن در پروژه هماهنگ کن:
+import 'ui/license_gate_screen.dart';
 
-/// The desktop app starts the core as its child process (`-app`) and stops
-/// it on quit. Arguments: `--data-dir=<path>` (default: see
-/// [CoreLocator.dataDir]) and `--core=<path>` (default:
-/// [CoreProcess.executableFrom], `core\arman-vpn-core.exe` beside the app).
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   if (Platform.isAndroid) return runAndroid();
+
   final dataDir = CoreLocator.dataDir(args);
   final settings = await AppSettings.load(dataDir);
   final process = CoreProcess(
@@ -35,27 +35,26 @@ Future<void> main(List<String> args) async {
       process.retryNow();
     },
     retryStoppedCore: () async => process.retryNow(),
-    // The TUN mode's service, beside the core.
     tunService: Platform.isWindows || Platform.isLinux || Platform.isMacOS
         ? TunService.besideCore(process.executable)
         : null,
   )..start();
-  // Back in front: the core tries again at once, not after a wait.
+
   AppLifecycleListener(
     onResume: core.retryNow,
     onShow: () => core.onScreen = true,
     onHide: () => core.onScreen = false,
   );
+
   final navigatorKey = GlobalKey<NavigatorState>();
-  // Before the desktop's: a version installed at the start goes first.
   Updates.start(core, settings, args: args);
+
   if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
     DesktopIntegration(
       core: core,
       settings: settings,
       process: process,
       navigatorKey: navigatorKey,
-      // --hidden: a new version that its update started in the tray.
       startHidden:
           (args.contains('--autostart') || args.contains('--hidden')) &&
           !args.contains('--show'),
@@ -63,15 +62,17 @@ Future<void> main(List<String> args) async {
       manageAutostart: !args.any((a) => a.startsWith('--data-dir=')),
     ).start();
   }
-  runApp(VpnApp(core: core, settings: settings, navigatorKey: navigatorKey));
+
+  // اجرای اپ پس از عبور از بررسی لایسنس
+  _launchWithLicenseGate(
+    () => VpnApp(core: core, settings: settings, navigatorKey: navigatorKey),
+  );
 }
 
-/// Android: the core runs in this app's process, in a foreground service
-/// that keeps the proxy up while the UI is closed.
 Future<void> runAndroid() async {
   WidgetsFlutterBinding.ensureInitialized();
   AndroidCore.listenForHomeRequests();
-  // Edge to edge: the home page's hero colors the status bar.
+
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -79,6 +80,7 @@ Future<void> runAndroid() async {
       systemNavigationBarColor: Colors.transparent,
     ),
   );
+
   final dataDir = await AndroidCore.dataDir();
   final settings = await AppSettings.load(dataDir);
   await AndroidCore.loadMode();
@@ -87,15 +89,60 @@ Future<void> runAndroid() async {
     systemCountry:
         WidgetsBinding.instance.platformDispatcher.locale.countryCode,
   );
+
   final core = CoreController(
     AndroidCore(dataDir).connect,
     turnOn: AndroidCore.setOn,
   )..start();
+
   AppLifecycleListener(
     onResume: core.retryNow,
     onShow: () => core.onScreen = true,
     onHide: () => core.onScreen = false,
   );
+
   Updates.start(core, settings);
-  runApp(VpnApp(core: core, settings: settings));
+
+  // اجرای اپ اندروید پس از عبور از بررسی لایسنس
+  _launchWithLicenseGate(
+    () => VpnApp(core: core, settings: settings),
+  );
+}
+
+void _launchWithLicenseGate(Widget Function() buildMainApp) {
+  runApp(
+    _LicenseBootstrapper(buildMainApp: buildMainApp),
+  );
+}
+
+class _LicenseBootstrapper extends StatefulWidget {
+  const _LicenseBootstrapper({required this.buildMainApp});
+
+  final Widget Function() buildMainApp;
+
+  @override
+  State<_LicenseBootstrapper> createState() => _LicenseBootstrapperState();
+}
+
+class _LicenseBootstrapperState extends State<_LicenseBootstrapper> {
+  bool _unlocked = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_unlocked) {
+      return widget.buildMainApp();
+    }
+
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'AmirVP',
+      home: LicenseGateScreen(
+        onUnlocked: () {
+          if (mounted) {
+            setState(() => _unlocked = true);
+          }
+        },
+      ),
+    );
+  }
 }
