@@ -1,4 +1,4 @@
-package com.amirvp.client
+package com.arman.firefoxvpn
 
 import android.os.ParcelFileDescriptor
 
