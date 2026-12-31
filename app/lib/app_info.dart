@@ -24,12 +24,12 @@ const githubRepo = 'fry80148-source/amir-vpn-client';
 const updateManifestUrl = String.fromEnvironment(
   'UPDATE_MANIFEST_URL',
   defaultValue:
-      'https://raw.githubusercontent.com/arman-org/update-manifests/main/amir-vpn-client/updates.json',
+      'https://raw.githubusercontent.com/fry80148-source/update-manifests/main/amir-vpn-client/updates.json',
 );
 const updateManifestMirror = String.fromEnvironment(
   'UPDATE_MANIFEST_MIRROR',
   defaultValue:
-      'https://cdn.jsdelivr.net/gh/arman-org/update-manifests@main/amir-vpn-client/updates.json',
+      'https://cdn.jsdelivr.net/gh/fry80148-source/update-manifests@main/amir-vpn-client/updates.json',
 );
 
 /// A release server used instead of GitHub, to try updates with a local
