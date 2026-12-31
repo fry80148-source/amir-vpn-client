@@ -10,6 +10,8 @@ import '../l10n/app_localizations.dart';
 import '../platform.dart';
 import 'widgets.dart';
 
+const String _displayAppName = 'Amir VPN';
+
 /// The versions, the update check, the source link, and the data folder.
 class AboutPage extends StatefulWidget {
   const AboutPage({super.key, required this.core});
@@ -82,6 +84,7 @@ class _AboutPageState extends State<AboutPage> {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final github = githubRepo.isEmpty ? '' : 'https://github.com/$githubRepo';
+    final titleText = l.appTitle.trim().isEmpty ? _displayAppName : _displayAppName;
     return ListView(
       padding: pagePadding(context),
       children: [
@@ -92,7 +95,7 @@ class _AboutPageState extends State<AboutPage> {
             children: [
               const AppLogo(size: 72),
               const SizedBox(height: 10),
-              Text(l.appTitle, style: theme.textTheme.titleLarge),
+              Text(titleText, style: theme.textTheme.titleLarge),
               const SizedBox(height: 4),
               Text(l.unofficialNote, style: muted, textAlign: TextAlign.center),
               const SizedBox(height: 20),
