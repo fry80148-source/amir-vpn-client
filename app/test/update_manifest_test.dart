@@ -717,7 +717,7 @@ void main() {
   );
 
   test('malformed and unsafe manifest entries are rejected', () {
-    for (final change in >[
+    for (final change in [
       {'version': 'v1.2.3'},
       {'mandatory': 'true'},
       {'checksums_url': 'http://downloads.example/checksums'},
