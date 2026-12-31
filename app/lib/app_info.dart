@@ -15,7 +15,7 @@ const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '0.0.0');
 
 /// The GitHub repository, "owner/name", for the source link and the update
 /// check.
-const githubRepo = 'fry80148-source/arman-vpn-client';
+const githubRepo = 'fry80148-source/amir-vpn-client';
 
 /// The update manifest and its mirror. A build may name others
 /// (--dart-define=UPDATE_MANIFEST_URL=..., UPDATE_MANIFEST_MIRROR=...) to
@@ -23,11 +23,13 @@ const githubRepo = 'fry80148-source/arman-vpn-client';
 /// the one every installed app reads.
 const updateManifestUrl = String.fromEnvironment(
   'UPDATE_MANIFEST_URL',
-  defaultValue: 'https://raw.githubusercontent.com/arman-org/update-manifests/main/arman-vpn-client/updates.json',
+  defaultValue:
+      'https://raw.githubusercontent.com/arman-org/update-manifests/main/amir-vpn-client/updates.json',
 );
 const updateManifestMirror = String.fromEnvironment(
   'UPDATE_MANIFEST_MIRROR',
-  defaultValue: 'https://cdn.jsdelivr.net/gh/arman-org/update-manifests@main/arman-vpn-client/updates.json',
+  defaultValue:
+      'https://cdn.jsdelivr.net/gh/arman-org/update-manifests@main/amir-vpn-client/updates.json',
 );
 
 /// A release server used instead of GitHub, to try updates with a local
@@ -36,7 +38,7 @@ const updateManifestMirror = String.fromEnvironment(
 /// files, which the core downloads from it too (core/internal/update,
 /// ServerEnv).
 String get updateServer =>
-    (Platform.environment['ARMAN_VPN_UPDATE_SERVER'] ?? '').replaceFirst(
+    (Platform.environment['AMIR_VPN_UPDATE_SERVER'] ?? '').replaceFirst(
       RegExp(r'/+$'),
       '',
     );
