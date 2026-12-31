@@ -161,7 +161,8 @@ void main() {
     final release = releaseFromJson({
       'version': '1.2.3',
       'release_url': 'https://github.com/o/r/releases/tag/v1.2.3',
-      'checksums_url': 'https://github.com/o/r/releases/download/v1.2.3/SHA256SUMS.txt',
+      'checksums_url':
+          'https://github.com/o/r/releases/download/v1.2.3/SHA256SUMS.txt',
       'signature_url':
           'https://github.com/o/r/releases/download/v1.2.3/SHA256SUMS.txt.sig',
       'downloads': {
@@ -193,12 +194,11 @@ void main() {
       final url = await serve({
         'GET /updates.json': (200, updates),
         // GitHub sends a published release's file on to its storage.
-        'HEAD /releases/download/v1.0.6/Amir-VPN-Windows-x64.zip': (
+        'HEAD /releases/download/v1.0.6/Amir-VPN-Windows-x64.zip': (302, ''),
+        'HEAD /releases/download/v1.0.4/Amir-VPN-Android-universal.apk': (
           302,
           '',
         ),
-        'HEAD /releases/download/v1.0.4/Amir-VPN-Android-universal.apk':
-            (302, ''),
       });
       final release = await checkForUpdate(
         server: url,
@@ -268,10 +268,7 @@ void main() {
         final mirrorRequests = <String>[];
         final primary = await serve({
           'GET /updates.json': response,
-          'HEAD /releases/download/v1.0.6/Amir-VPN-Windows-x64.zip': (
-            302,
-            '',
-          ),
+          'HEAD /releases/download/v1.0.6/Amir-VPN-Windows-x64.zip': (302, ''),
         }, requests: primaryRequests);
         final mirror = await serve({
           'GET /updates.json': (200, updates),
@@ -360,14 +357,17 @@ void main() {
       );
     });
 
-    test('a version not published yet is an error, so the app looks again '
-        'soon', () async {
-      final url = await serve({'GET /updates.json': (200, updates)});
-      await expectLater(
-        checkForUpdate(server: url, os: 'linux', current: '1.0.5'),
-        throwsA(isA<HttpException>()),
-      );
-    });
+    test(
+      'a version not published yet is an error, so the app looks again '
+          'soon',
+      () async {
+        final url = await serve({'GET /updates.json': (200, updates)});
+        await expectLater(
+          checkForUpdate(server: url, os: 'linux', current: '1.0.5'),
+          throwsA(isA<HttpException>()),
+        );
+      },
+    );
 
     test('a release without the system\'s file is not offered', () async {
       final url = await serve({
@@ -381,27 +381,30 @@ void main() {
       );
     });
 
-    test('without updates.json, or without the system in it, the latest '
-        'release decides', () async {
-      for (final file in [
-        null,
-        'not JSON',
-        '{"windows": "1.0.6"}',
-        '{"macos": "v1.0.6"}',
-      ]) {
-        final url = await serve({
-          if (file != null) 'GET /updates.json': (200, file),
-          'GET /releases/latest': (200, latest),
-        });
-        final release = await checkForUpdate(
-          server: url,
-          os: 'macos',
-          current: '1.0.4',
-        );
-        expect(release?.version, '1.0.6', reason: '$file');
-        expect(release?.url, 'https://example.invalid/releases/tag/v1.0.6');
-      }
-    });
+    test(
+      'without updates.json, or without the system in it, the latest '
+          'release decides',
+      () async {
+        for (final file in [
+          null,
+          'not JSON',
+          '{"windows": "1.0.6"}',
+          '{"macos": "v1.0.6"}',
+        ]) {
+          final url = await serve({
+            if (file != null) 'GET /updates.json': (200, file),
+            'GET /releases/latest': (200, latest),
+          });
+          final release = await checkForUpdate(
+            server: url,
+            os: 'macos',
+            current: '1.0.4',
+          );
+          expect(release?.version, '1.0.6', reason: '$file');
+          expect(release?.url, 'https://example.invalid/releases/tag/v1.0.6');
+        }
+      },
+    );
 
     test('updates.json names versions only', () {
       expect(versionFor({'linux': '1.2.3'}, 'linux'), '1.2.3');
