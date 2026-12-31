@@ -418,26 +418,29 @@ void main() {
     },
   );
 
-  test('Android metadata failures never bypass controlled offers via GitHub latest', () async {
-    for (final check in UpdateCheck.values) {
-      final requests = <String>[];
-      final server = await fixture({
-        'GET /updates.json': (503, ''),
-        'GET /mirror': (200, 'invalid JSON'),
-      }, requests: requests);
-      await expectLater(
-        checkForUpdate(
-          server: server,
-          updatesMirror: '$server/mirror',
-          os: 'android',
-          current: '1.0.14',
-          check: check,
-        ),
-        throwsA(isA<HttpException>()),
-      );
-      expect(requests, ['GET /updates.json', 'GET /mirror']);
-    }
-  });
+  test(
+    'Android metadata failures never bypass controlled offers via GitHub latest',
+    () async {
+      for (final check in UpdateCheck.values) {
+        final requests = <String>[];
+        final server = await fixture({
+          'GET /updates.json': (503, ''),
+          'GET /mirror': (200, 'invalid JSON'),
+        }, requests: requests);
+        await expectLater(
+          checkForUpdate(
+            server: server,
+            updatesMirror: '$server/mirror',
+            os: 'android',
+            current: '1.0.14',
+            check: check,
+          ),
+          throwsA(isA<HttpException>()),
+        );
+        expect(requests, ['GET /updates.json', 'GET /mirror']);
+      }
+    },
+  );
 
   test(
     'invalid Android latest tries the mirror while daily still uses stable',
@@ -803,43 +806,52 @@ void main() {
     },
   );
 
-  test('the manifest download mirrors reach the core, the bad ones left out', () async {
-    final assets = await fixture({'HEAD /download/archive-x64': (200, '')});
-    Future<Release?> check(Object? mirrors) async {
-      final server = await fixture({
-        'GET /updates.json': (
-          200,
-          jsonEncode({
-            'download_mirrors': ?mirrors,
-            'platforms': {'windows': record(assets)},
-          }),
-        ),
-      });
-      return checkForUpdate(server: server, os: 'windows', current: '1.0.0');
-    }
+  test(
+    'the manifest download mirrors reach the core, the bad ones left out',
+    () async {
+      final assets = await fixture({'HEAD /download/archive-x64': (200, '')});
+      Future<Release?> check(Object? mirrors) async {
+        final payload = <String, Object?>{
+          'platforms': {'windows': record(assets)},
+        };
+        if (mirrors != null) {
+          payload['download_mirrors'] = mirrors;
+        }
+        final server = await fixture({
+          'GET /updates.json': (200, jsonEncode(payload)),
+        });
+        return checkForUpdate(server: server, os: 'windows', current: '1.0.0');
+      }
 
-    final release = (await check([
-      'https://gh-proxy.org/',
-      'http://plain.example/',
-      'https://no-slash.example',
-      'https://query.example/?u=',
-      42,
-    ]))!;
-    expect(release.mirrors, ['https://gh-proxy.org/']);
-    expect(release.installSource(os: 'windows')!['mirrors'], [
-      'https://gh-proxy.org/',
-    ]);
-    // Kept with the release, as after a restart.
-    expect(
-      releaseFromJson(jsonDecode(jsonEncode(release.toJson())))!.mirrors,
-      ['https://gh-proxy.org/'],
-    );
-    // An empty list is none; no list leaves the core's own.
-    expect((await check(<String>[]))!.installSource(os: 'windows')!['mirrors'], isEmpty);
-    final plain = (await check(null))!;
-    expect(plain.mirrors, isNull);
-    expect(plain.installSource(os: 'windows')!.containsKey('mirrors'), isFalse);
-  });
+      final release = (await check([
+        'https://gh-proxy.org/',
+        'http://plain.example/',
+        'https://no-slash.example',
+        'https://query.example/?u=',
+        42,
+      ]))!;
+      expect(release.mirrors, ['https://gh-proxy.org/']);
+      expect(release.installSource(os: 'windows')!['mirrors'], [
+        'https://gh-proxy.org/',
+      ]);
+      // Kept with the release, as after a restart.
+      expect(
+        releaseFromJson(jsonDecode(jsonEncode(release.toJson())))!.mirrors,
+        ['https://gh-proxy.org/'],
+      );
+      // An empty list is none; no list leaves the core's own.
+      expect(
+        (await check(<String>[]))!.installSource(os: 'windows')!['mirrors'],
+        isEmpty,
+      );
+      final plain = (await check(null))!;
+      expect(plain.mirrors, isNull);
+      expect(
+        plain.installSource(os: 'windows')!.containsKey('mirrors'),
+        isFalse,
+      );
+    },
+  );
 
   test('invalid primary metadata uses the valid manifest mirror', () async {
     final assets = await fixture({'HEAD /download/archive-x64': (200, '')});
